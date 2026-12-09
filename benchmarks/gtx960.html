@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Homelab Hours: local LLMs on a GTX 960 (4 GB) + 16 GB RAM</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 860px; margin: 48px auto; padding: 0 20px; line-height: 1.6; color: #1b1b1b; }
+  h1 { font-size: 1.8rem; } h2 { font-size: 1.25rem; margin-top: 2.2rem; } a { color: #0b57d0; }
+  table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .92rem; }
+  th, td { border: 1px solid #d0d0d0; padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { background: #f3f3f3; } td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  code { background: #f3f3f3; padding: 1px 4px; border-radius: 3px; }
+  .note { color: #555; font-size: .9rem; }
+</style>
+</head>
+<body>
+<h1>Local LLMs on a GTX 960 (4 GB) + 16 GB RAM</h1>
+<p>Measured on 9 December 2026 for a Homelab Hours video. All numbers below are our own single-machine measurements,
+not a lab benchmark: treat differences under about 1 token/s as noise.</p>
+
+<h2>Test machine and software</h2>
+<ul>
+  <li>Intel Core i5-6500 (4 cores, AVX2), 16 GB DDR4, NVIDIA GTX 960 4 GB (Maxwell, compute capability 5.2).</li>
+  <li>About 10.7 GB of RAM free during the test (other home server services kept running).</li>
+  <li>NVIDIA driver 580.196.11 (the 580 branch is the last one that supports Maxwell), Ollama 0.40.17 in Docker
+      (<code>cuda_v12</code> backend), llama.cpp commit <code>279ba5e9</code> built with CUDA 12.4 for compute capability 5.2.</li>
+  <li>Generation speed = <code>eval_count / eval_duration</code> from the Ollama API; prompt speed from <code>prompt_eval</code>.
+      Temperature 0, one run per setting.</li>
+</ul>
+
+<h2>1. Dense models with layers offloaded to RAM (Ollama)</h2>
+<p>“auto” means Ollama decides how many layers fit on the GPU (no <code>num_gpu</code> set).</p>
+<table>
+<tr><th>Model</th><th>File</th><th>GPU layers</th><th>Generation tok/s (4k / 8k ctx)</th><th>Prompt tok/s (4k / 8k)</th></tr>
+<tr><td>qwen3:8b Q4_K_M</td><td class="n">5.2 GB</td><td>0 (CPU only)</td><td class="n">4.5 / 4.5</td><td class="n">21 / 21</td></tr>
+<tr><td>qwen3:8b Q4_K_M</td><td class="n"></td><td>auto (15–17 of 37)</td><td class="n">6.3 / 6.2</td><td class="n">97 / 77</td></tr>
+<tr><td>gemma3:12b Q4_K_M</td><td class="n">8.2 GB</td><td>0 (CPU only)</td><td class="n">3.0 / 3.0</td><td class="n">13 / 13</td></tr>
+<tr><td>gemma3:12b Q4_K_M</td><td class="n"></td><td>16</td><td class="n">3.9 / 3.8</td><td class="n">52 / 42</td></tr>
+<tr><td>qwen3:14b Q4_K_M</td><td class="n">9.3 GB</td><td>0 (CPU only)</td><td class="n">2.6 / 2.5</td><td class="n">11 / 11</td></tr>
+<tr><td>qwen3:14b Q4_K_M</td><td class="n"></td><td>auto</td><td class="n">3.1 / 3.0</td><td class="n">47 / 38</td></tr>
+</table>
+<p class="note">Setting <code>num_gpu</code> by hand close to the VRAM limit often failed with an out-of-memory error
+(qwen3:8b at 22 layers with 8k context, qwen3:14b at 14 layers). Leaving it on auto was the reliable choice.</p>
+
+<h2>2. Mixture-of-experts (MoE) models</h2>
+<table>
+<tr><th>Model</th><th>File</th><th>Setup</th><th>Generation tok/s</th><th>Prompt tok/s</th></tr>
+<tr><td>granite4:tiny-h (7B total, ~1B active)</td><td class="n">4.2 GB</td><td>Ollama, CPU only</td><td class="n">18.9</td><td class="n">73</td></tr>
+<tr><td>granite4:tiny-h</td><td class="n"></td><td>Ollama, auto</td><td class="n">34.6</td><td class="n">207</td></tr>
+<tr><td>Qwen3-30B-A3B-Instruct-2507 UD-IQ2_M (~3B active)</td><td class="n">10.85 GB</td><td>Ollama, auto, 4k ctx</td><td class="n">7.9</td><td class="n">43</td></tr>
+<tr><td>Qwen3-30B-A3B UD-IQ2_M</td><td class="n"></td><td>llama.cpp CPU only (<code>-ngl 0 -t 4</code>)</td><td class="n">8.5</td><td class="n">73</td></tr>
+<tr><td>Qwen3-30B-A3B UD-IQ2_M</td><td class="n"></td><td>llama.cpp <code>-ngl 99 --n-cpu-moe 99 -t 4</code>, flash attention off</td><td class="n">9.6</td><td class="n">77</td></tr>
+<tr><td>Qwen3-30B-A3B UD-IQ2_M</td><td class="n"></td><td>same, flash attention on</td><td class="n">10.6</td><td class="n">77</td></tr>
+<tr><td>Qwen3-30B-A3B UD-IQ2_M</td><td class="n"></td><td>same, <code>-t 3</code> instead of <code>-t 4</code></td><td class="n">9.2</td><td class="n">78</td></tr>
+<tr><td>Qwen3-30B-A3B UD-IQ2_M</td><td class="n"></td><td>llama-server with <code>--spec-type ngram-mod</code></td><td class="n">10.8 (10.6 without)</td><td class="n">27</td></tr>
+</table>
+<p class="note">The 30B MoE used about 3 GB of VRAM and about 11 GB of RAM (memory-mapped file), which pushed other
+services' cache out of memory. The common Q4 builds of this model (about 19 GB) do not fit in 16 GB of RAM.</p>
+
+<h2>3. Quantization and small models (Ollama, auto, 4k / 8k ctx)</h2>
+<table>
+<tr><th>Model</th><th>File</th><th>Generation tok/s</th><th>Prompt tok/s</th></tr>
+<tr><td>Qwen3-8B Q4_K_M (reference)</td><td class="n">5.2 GB</td><td class="n">6.3 / 6.2</td><td class="n">97 / 77</td></tr>
+<tr><td>Qwen3-8B IQ4_XS</td><td class="n">4.6 GB</td><td class="n">7.6 / 7.2</td><td class="n">93 / 72</td></tr>
+<tr><td>Qwen3-8B Q3_K_M</td><td class="n">4.1 GB</td><td class="n">8.0 / 7.6</td><td class="n">99 / 80</td></tr>
+<tr><td>Qwen3-8B IQ3_XXS</td><td class="n">3.4 GB</td><td class="n">5.9 / 5.1</td><td class="n">85 / 63</td></tr>
+<tr><td>Qwen3-4B Q6_K</td><td class="n">3.3 GB</td><td class="n">10.3 / 8.8</td><td class="n">183 / 142</td></tr>
+<tr><td>gemma3:4b-it-qat</td><td class="n">4.0 GB</td><td class="n">11.3 / 11.3</td><td class="n">168 / 127</td></tr>
+</table>
+
+<h2>4. Flash attention and KV cache (qwen3:8b, Ollama, auto)</h2>
+<table>
+<tr><th>Flash attention</th><th>KV cache</th><th>Generation tok/s (4k / 8k)</th><th>GPU layers</th></tr>
+<tr><td>off</td><td>f16</td><td class="n">5.7 / 4.9</td><td class="n">15</td></tr>
+<tr><td>on</td><td>f16</td><td class="n">4.7 / 6.3</td><td class="n">16</td></tr>
+<tr><td>on</td><td>q8_0</td><td class="n">6.3 / 6.6</td><td class="n">18</td></tr>
+</table>
+<p class="note">Flash attention does turn on with compute capability 5.2. At 4–8k context it made no clear difference on
+its own; the q8_0 KV cache helped only because it freed room for two or three more layers on the GPU.</p>
+
+<h2>5. Quality spot check</h2>
+<p>Five fixed tasks per model, one answer each, rated 1–5 by us: English summary, invoice to JSON, tool call as JSON,
+a small Python function (its test was run), and a question in a non-English language. Every model passed JSON, tool
+call and Python. The differences were in the non-English answer:</p>
+<table>
+<tr><th>Model</th><th>Summary</th><th>Non-English answer</th></tr>
+<tr><td>gemma3:12b, gemma3:4b-it-qat</td><td class="n">5</td><td class="n">5</td></tr>
+<tr><td>qwen3:14b, qwen3:8b (Q4_K_M and IQ4_XS), Qwen3-4B Q6_K</td><td class="n">5</td><td class="n">4</td></tr>
+<tr><td>Qwen3-8B Q3_K_M</td><td class="n">5</td><td class="n">3</td></tr>
+<tr><td>Qwen3-8B IQ3_XXS</td><td class="n">4</td><td class="n">2–3</td></tr>
+<tr><td>granite4:tiny-h</td><td class="n">4</td><td class="n">2 (made up terms)</td></tr>
+<tr><td>Qwen3-30B-A3B UD-IQ2_M</td><td class="n">4–5</td><td class="n">4–5</td></tr>
+</table>
+
+<h2>What we did not test</h2>
+<p>Larger quants of the 30B MoE (would need more RAM), gpt-oss-20b (about 14 GB), speculative decoding with a separate
+draft model, and anything that needs a newer GPU (vLLM, ExLlama).</p>
+
+<p class="note">Homelab Hours · <a href="../index.html">home</a></p>
+</body>
+</html>
