@@ -1,0 +1,37 @@
+/* Styl kanału: ciemne tło, bursztynowy akcent (jak w filmach). */
+@font-face { font-family: Inter; font-weight: 400; font-display: swap; src: url(fonts/inter-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: Inter; font-weight: 600; font-display: swap; src: url(fonts/inter-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: Inter; font-weight: 900; font-display: swap; src: url(fonts/inter-latin-900-normal.woff2) format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 400; font-display: swap; src: url(fonts/jetbrains-mono-latin-400-normal.woff2) format("woff2"); }
+
+:root { --bg: #0d1117; --bg2: #161b22; --panel: #1c2330; --line: #2d3748; --fg: #e8eaed; --dim: #9aa4b2;
+  --accent: #f5a524; --accent2: #4fb3d9; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; font-family: Inter, system-ui, sans-serif; line-height: 1.65; color: var(--fg);
+  background:
+    linear-gradient(#2d374826 1px, transparent 1px) 0 0 / 80px 80px,
+    linear-gradient(90deg, #2d374826 1px, transparent 1px) 0 0 / 80px 80px,
+    radial-gradient(circle at 80% 0%, #f5a52414 0%, transparent 40%),
+    radial-gradient(ellipse at 20% 0%, var(--bg2) 0%, var(--bg) 60%),
+    var(--bg);
+  border-top: 6px solid var(--accent); }
+main { max-width: 900px; margin: 0 auto; padding: 32px 20px 64px; }
+.brand { display: inline-block; margin-bottom: 40px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px;
+  color: var(--fg); text-decoration: none; }
+.brand span { color: var(--accent); }
+h1 { font-weight: 900; font-size: clamp(1.8rem, 5vw, 2.8rem); line-height: 1.15; margin: 0 0 1rem; }
+h2 { font-weight: 600; font-size: 1.3rem; margin: 2.6rem 0 .8rem; padding-left: 14px; border-left: 5px solid var(--accent); }
+a { color: var(--accent); } a:hover { color: var(--accent2); }
+li::marker { color: var(--accent); }
+code { font-family: "JetBrains Mono", monospace; font-size: .86em; background: var(--panel); border: 1px solid var(--line);
+  padding: 1px 5px; border-radius: 5px; }
+table { display: block; overflow-x: auto; border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .9rem; }
+th, td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+th { background: var(--panel); color: var(--accent); font-weight: 600; }
+td { background: #161b22cc; }
+td.n { text-align: right; font-variant-numeric: tabular-nums; }
+.note { color: var(--dim); font-size: .9rem; }
+.card { display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px 24px;
+  font-weight: 600; font-size: 1.15rem; text-decoration: none; color: var(--fg); }
+.card:hover { border-color: var(--accent); color: var(--fg); }
+.card small { display: block; font-weight: 400; font-size: .9rem; color: var(--dim); }

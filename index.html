@@ -4,22 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>media-pipeline</title>
-<style>
-  body { font-family: system-ui, sans-serif; max-width: 720px; margin: 48px auto; padding: 0 20px; line-height: 1.6; color: #1b1b1b; }
-  h1 { font-size: 1.8rem; } a { color: #0b57d0; }
-</style>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
+<main>
+<a class="brand" href="index.html">Homelab <span>Hours</span></a>
 <h1>Homelab Hours</h1>
 <h2>Benchmark results</h2>
-<ul>
-<li><a href="benchmarks/gtx960.html">Local LLMs on a GTX 960 (4 GB) + 16 GB RAM</a></li>
-</ul>
+<a class="card" href="benchmarks/gtx960.html">Local LLMs on a GTX 960 (4 GB) + 16 GB RAM<small>Measured tok/s: dense vs MoE, CPU vs GPU, quantization</small></a>
 <h2>media-pipeline</h2>
 <p>media-pipeline is a private, single-user tool run by the owner of the Homelab Hours YouTube channel. It reads the
 channel's own YouTube statistics (views, watch time, audience retention and public comments) to prepare a weekly report,
 and uploads and schedules the channel's own videos after the owner approves them.</p>
 <p>It is not offered to the public, it has no sign-up, and it does not access any other person's Google account.</p>
 <p><a href="privacy.html">Privacy policy</a></p>
+</main>
 </body>
 </html>
