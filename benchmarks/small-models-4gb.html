@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Homelab Hours: small new models on a GTX 960 (4 GB)</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<main>
+<a class="brand" href="../index.html">Homelab <span>Hours</span></a>
+<h1>Small new models on a GTX 960 (4 GB)</h1>
+<p>Measured on 16 December 2026 for a Homelab Hours video. All numbers below are our own single-machine measurements,
+not a lab benchmark: treat differences under about 1 token/s as noise. The earlier, larger test is
+<a href="gtx960.html">here</a>.</p>
+
+<h2>Test machine and software</h2>
+<ul>
+  <li>Intel Core i5-6500 (4 cores, AVX2), 16 GB DDR4, NVIDIA GTX 960 4 GB (Maxwell, compute capability 5.2).</li>
+  <li>About 10.8 GB of RAM free during the test (other home server services kept running).</li>
+  <li>NVIDIA driver 580.196.11, Ollama 0.40.17 in Docker with default settings, Debian 13.</li>
+  <li>Generation speed = <code>eval_count / eval_duration</code> from the Ollama API; prompt speed from <code>prompt_eval</code>.
+      Temperature 0, one run per setting.</li>
+</ul>
+
+<h2>1. Speed (Ollama, 4k / 8k context)</h2>
+<p>“auto” means Ollama decides how many layers fit on the GPU.</p>
+<table>
+<tr><th>Model</th><th>File</th><th>GPU layers</th><th>Generation tok/s (4k / 8k)</th><th>Prompt tok/s (4k / 8k)</th><th>Peak VRAM, MiB</th></tr>
+<tr><td>gemma4:e2b-it-qat</td><td class="n">4.3 GB</td><td>auto (36 of 36)</td><td class="n">32.6 / 32.5</td><td class="n">840 / 665</td><td class="n">3008 / 2992</td></tr>
+<tr><td>gemma4:e2b-it-qat</td><td class="n"></td><td>0 (CPU only)</td><td class="n">13.9 / 12.2</td><td class="n">158 / 172</td><td class="n"></td></tr>
+<tr><td>qwen3:4b Q4_K_M</td><td class="n">2.5 GB</td><td>auto (32 / 27 of 37)</td><td class="n">13.7 / 12.5</td><td class="n">182 / 142</td><td class="n">3054 / 3108</td></tr>
+<tr><td>qwen3:4b Q4_K_M</td><td class="n"></td><td>0 (CPU only)</td><td class="n">7.3 / 8.1</td><td class="n">37 / 39</td><td class="n"></td></tr>
+<tr><td>gemma3:4b Q4_K_M</td><td class="n">3.3 GB</td><td>auto (25 / 24 of 35)</td><td class="n">13.1 / 12.6</td><td class="n">192 / 153</td><td class="n">3089 / 3081</td></tr>
+<tr><td>gemma3:4b Q4_K_M</td><td class="n"></td><td>0 (CPU only)</td><td class="n">7.9 / 7.9</td><td class="n">45 / 44</td><td class="n"></td></tr>
+<tr><td>qwen3.5:4b Q4_K_M</td><td class="n">3.4 GB</td><td>auto (25 / 24 of 34)</td><td class="n">12.2 / 11.8</td><td class="n">169 / 139</td><td class="n">3176 / 3193</td></tr>
+<tr><td>qwen3.5:4b Q4_K_M</td><td class="n"></td><td>0 (CPU only)</td><td class="n">7.2* / 7.2</td><td class="n">37* / 38</td><td class="n"></td></tr>
+<tr><td>Nanbeige4.3-3B Q4_K_M</td><td class="n">2.8 GB</td><td>auto (15 / 10 of 45)</td><td class="n">4.6 / 5.0</td><td class="n">87 / 70</td><td class="n">3147 / 3151</td></tr>
+<tr><td>Nanbeige4.3-3B Q4_K_M</td><td class="n"></td><td>0 (CPU only)</td><td class="n">4.4 / 4.3</td><td class="n">22 / 21</td><td class="n"></td></tr>
+</table>
+<p class="note">* Repeated once. The first run of this cell gave 5.1 tok/s generation and 33 tok/s prompt.</p>
+<p class="note">Gemma 4 E2B: all 36 layers run on the GPU, but the whole file does not sit in VRAM. The llama.cpp log shows about
+1.3 GB of weights in the GPU buffer and about 2.1 GB memory-mapped in system RAM. This model family uses large
+per-layer embedding tables, which are probably most of that; we did not check. The 4.3 GB download also contains
+image and audio parts.</p>
+<p class="note">Nanbeige4.3-3B: at 4k context the log shows 0.4 GB of weights, 0.2 GB of KV cache and a 2.3 GB compute buffer
+on the GPU. That leaves room for only 15 of 45 layers, so the GPU is barely faster than the CPU. The GGUF metadata
+says <code>num_loops = 2</code>; we did not check whether that is the reason for the large buffer.</p>
+
+<h2>2. Tool calls</h2>
+<p>Sixteen home server commands per model, five tools (light, thermostat, restart a container, disk usage, wake the
+server). Twelve commands need exactly one tool call, four must not call anything. 4k context, thinking off requested.
+Every model that could run the test passed all four “call nothing” cases.</p>
+<table>
+<tr><th>Model</th><th>Correct</th><th>Median time (s)</th><th>What went wrong</th></tr>
+<tr><td>gemma4:e2b-it-qat</td><td class="n">16 / 16</td><td class="n">0.85</td><td></td></tr>
+<tr><td>qwen3.5:4b</td><td class="n">16 / 16</td><td class="n">5.2</td><td></td></tr>
+<tr><td>Qwen3-30B-A3B UD-IQ2_M (reference)</td><td class="n">16 / 16</td><td class="n">3.6</td><td></td></tr>
+<tr><td>qwen3:4b</td><td class="n">15 / 16</td><td class="n">25.5</td><td>No call for a slang restart request.</td></tr>
+<tr><td>Nanbeige4.3-3B</td><td class="n">14 / 16</td><td class="n">13.9</td><td>Full brightness sent as 255 instead of 100 (our tool did not state the scale); no call for the slang restart request.</td></tr>
+<tr><td>Needle 3</td><td class="n">13 / 16</td><td class="n">0.23</td><td>No call for two commands; once added the word “container” to the container name.</td></tr>
+<tr><td>gemma3:4b</td><td class="n">–</td><td class="n">–</td><td>Ollama rejects tool requests for this model.</td></tr>
+</table>
+<p class="note">Needle 3 (Cactus, up to 121M parameters) is built for tool calls, not chat. We ran it with the
+<code>cactus-compute</code> 4.3.1 Python package on the CPU. The 30B mixture-of-experts model does not fit in 4 GB and
+keeps most of its weights in RAM; it is here as a reference from the <a href="gtx960.html">earlier test</a>.
+qwen3:4b kept writing its reasoning even with thinking off (seen in section 4), which is the likely reason for its
+long times.</p>
+
+<h2>3. Models</h2>
+<table>
+<tr><th>Model</th><th>Parameters</th><th>Quantization</th><th>License</th><th>Ollama capabilities</th></tr>
+<tr><td>gemma4:e2b-it-qat</td><td class="n">4.6B</td><td>Q4_0 (QAT)</td><td>Apache 2.0</td><td>completion, tools, thinking, vision, audio</td></tr>
+<tr><td>Nanbeige4.3-3B (GGUF from Hugging Face)</td><td class="n">4.17B (3B without embeddings)</td><td>Q4_K_M</td><td>Apache 2.0</td><td>completion, tools, thinking</td></tr>
+<tr><td>qwen3.5:4b</td><td class="n">4.7B</td><td>Q4_K_M</td><td>Apache 2.0</td><td>completion, tools, thinking, vision</td></tr>
+<tr><td>qwen3:4b</td><td class="n">4.0B</td><td>Q4_K_M</td><td>Apache 2.0</td><td>completion, tools, thinking</td></tr>
+<tr><td>gemma3:4b</td><td class="n">4.3B</td><td>Q4_K_M</td><td>Gemma Terms of Use</td><td>completion, vision</td></tr>
+</table>
+
+<h2>4. Quality spot check</h2>
+<p>Five fixed tasks per model, one answer each, with a 512 token limit: English summary, invoice to JSON, tool call as
+JSON, a small Python function (its test was run), and a question in a non-English language. The summary and the
+non-English answer are rated 1–5 by us.</p>
+<table>
+<tr><th>Model</th><th>Summary</th><th>Non-English answer</th><th>Invoice, tool call, Python</th></tr>
+<tr><td>qwen3.5:4b</td><td class="n">5</td><td class="n">4</td><td>all passed</td></tr>
+<tr><td>gemma4:e2b-it-qat</td><td class="n">4</td><td class="n">4 (one grammar mistake)</td><td>all passed</td></tr>
+<tr><td>gemma3:4b</td><td class="n">4</td><td class="n">5</td><td>all passed</td></tr>
+<tr><td>Nanbeige4.3-3B</td><td class="n">5</td><td class="n">2 (ignored the length limit, added an emoji, muddled wording)</td><td>all passed</td></tr>
+<tr><td>qwen3:4b</td><td class="n">4 (after its reasoning)</td><td class="n">no answer</td><td>all failed: JSON was valid but had 1 of 3 invoice lines; tool call and Python were cut off</td></tr>
+</table>
+<p class="note">The qwen3:4b failures come mostly from the token limit: its reasoning used up the answer space.</p>
+
+<h2>What we did not test</h2>
+<p>Image and audio input, Gemma 4 E4B (6.1 GB) and 12B, larger Nanbeige quants, Nanbeige directly in llama.cpp,
+thinking mode on purpose, newer Ollama versions, and repeated runs.</p>
+
+<p class="note">Homelab Hours · <a href="../index.html">home</a></p>
+</main>
+</body>
+</html>
